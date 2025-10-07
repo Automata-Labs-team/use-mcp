@@ -56,10 +56,12 @@ cd test && pnpm test:ui           # Run tests with interactive UI
 - 🧰 TypeScript types for editor assistance and type checking
 - 📝 Comprehensive logging for debugging
 - 🌐 Works with both HTTP and SSE (Server-Sent Events) transports
+- 🧠 Server-driven elicitation support with opt-in handler registration
 
 ## Quick Start
 
 ```tsx
+import { useEffect } from 'react'
 import { useMcp } from 'use-mcp/react'
 
 function MyAIComponent() {
@@ -75,11 +77,22 @@ function MyAIComponent() {
     retry,          // Retry connection manually
     authenticate,   // Manually trigger authentication
     clearStorage,   // Clear stored tokens and credentials
+    onEliciation,   // Register handler for server elicitations
   } = useMcp({
     url: 'https://your-mcp-server.com',
     clientName: 'My App',
     autoReconnect: true,
   })
+
+  useEffect(() => {
+    if (state !== 'ready') return
+    onEliciation(async params => {
+      if (params.prompt === 'confirm-action') {
+        return { action: 'respond', content: { type: 'text', text: 'Approved' } }
+      }
+      return { action: 'decline' }
+    })
+  }, [state, onEliciation])
 
   // Handle different states
   if (state === 'failed') {
@@ -250,6 +263,7 @@ function useMcp(options: UseMcpOptions): UseMcpResult
 | `disconnect` | `() => void` | Disconnect from the MCP server |
 | `authenticate` | `() => void` | Manually trigger authentication |
 | `clearStorage` | `() => void` | Clear all stored authentication data |
+| `onEliciation` | `(cb: (params) => Promise<ElicitResult> \| ElicitResult) => void` | Register a handler to respond to server elicitation requests |
 
 ## License
 

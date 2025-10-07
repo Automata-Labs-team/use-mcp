@@ -7,10 +7,13 @@ import {
   ReadResourceResultSchema,
   ListPromptsResultSchema,
   GetPromptResultSchema,
+  ElicitRequestSchema,
   Tool,
   Resource,
   ResourceTemplate,
   Prompt,
+  type ElicitRequest,
+  type ElicitResult,
 } from '@modelcontextprotocol/sdk/types.js'
 import { useCallback, useEffect, useRef, useState } from 'react'
 // Import both transport types
@@ -63,6 +66,7 @@ export function useMcp(options: UseMcpOptions): UseMcpResult {
   // Transport ref can hold either type now
   const transportRef = useRef<Transport | null>(null)
   const authProviderRef = useRef<BrowserOAuthClientProvider | null>(null)
+  const elicitationHandlerRef = useRef<((params: ElicitRequest['params']) => Promise<ElicitResult> | ElicitResult) | undefined>(undefined)
   const connectingRef = useRef<boolean>(false)
   const isMountedRef = useRef<boolean>(true)
   const connectAttemptRef = useRef<number>(0)
@@ -185,9 +189,24 @@ export function useMcp(options: UseMcpOptions): UseMcpResult {
     if (!clientRef.current) {
       clientRef.current = new Client(
         { name: clientConfig.name || 'use-mcp-react-client', version: clientConfig.version || '0.1.0' },
-        { capabilities: {} },
+        { capabilities: { elicitation: {} } },
       )
       addLog('debug', 'MCP Client initialized in connect.')
+      // Register elicitation handler once per client instance using a ref-based callback
+      clientRef.current.setRequestHandler(ElicitRequestSchema, async (request) => {
+        addLog('info', 'Elicitation request received.')
+        const handler = elicitationHandlerRef.current
+        if (!handler) {
+          addLog('debug', 'No elicitation handler registered. Declining request.')
+          return { action: 'decline' as const }
+        }
+        try {
+          return await handler(request.params)
+        } catch (err) {
+          addLog('error', `Error in elicitation handler: ${err instanceof Error ? err.message : String(err)}`, err)
+          return { action: 'decline' as const }
+        }
+      })
     }
 
     // --- Helper function for a single connection attempt ---
@@ -844,5 +863,20 @@ export function useMcp(options: UseMcpOptions): UseMcpResult {
     disconnect,
     authenticate,
     clearStorage,
+    onEliciation: (cb: (params: ElicitRequest['params']) => Promise<ElicitResult> | ElicitResult) => {
+      elicitationHandlerRef.current = cb
+      // Ensure handler is bound in case client was created before callback registration
+      if (clientRef.current) {
+        clientRef.current.setRequestHandler(ElicitRequestSchema, async (request) => {
+          const handler = elicitationHandlerRef.current
+          if (!handler) return { action: 'decline' as const }
+          try {
+            return await handler(request.params)
+          } catch {
+            return { action: 'decline' as const }
+          }
+        })
+      }
+    },
   }
 }

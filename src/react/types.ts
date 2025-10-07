@@ -1,4 +1,4 @@
-import { Tool, Resource, ResourceTemplate, Prompt } from '@modelcontextprotocol/sdk/types.js'
+import { Tool, Resource, ResourceTemplate, Prompt, type ElicitRequest, type ElicitResult } from '@modelcontextprotocol/sdk/types.js'
 
 export type UseMcpOptions = {
   /** The /sse URL of your remote MCP server */
@@ -118,4 +118,9 @@ export type UseMcpResult = {
   authenticate: () => void
   /** Clears all stored authentication data (tokens, client info, etc.) for this server URL from localStorage. */
   clearStorage: () => void
+  /**
+   * Register a callback to handle elicitation requests from the server.
+   * If not set, elicitations will be declined by default.
+   */
+  onEliciation: (cb: (params: ElicitRequest['params']) => Promise<ElicitResult> | ElicitResult) => void
 }

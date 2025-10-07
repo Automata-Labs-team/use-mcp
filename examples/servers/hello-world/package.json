@@ -1,0 +1,33 @@
+{
+  "name": "@automatalabs/hello-world-mcp",
+  "module": "index.ts",
+  "author": "Automata Labs (https://automatalabs.io)",
+  "homepage": "https://automatalabs.io",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/VikashLoomba/hello-world-mcp"
+  },
+  "version": "0.0.7",
+  "type": "module",
+  "bin": {
+    "hello-world-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "clean": "tsc --build tsconfig.build.json --clean",
+    "prepublishOnly": "bun build index.ts --outdir ./dist --target=bun"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.6.3"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.19.1",
+    "zod": "^3"
+  }
+}
