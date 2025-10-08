@@ -198,6 +198,51 @@ function MyChatComponent() {
 export default MyChatComponent
 ```
 
+### Manual Connection Flow
+
+You can prevent automatic connection on mount and manually control when to initiate the OAuth/connection flow:
+
+```tsx
+import React from 'react'
+import { useMcp } from 'use-mcp/react'
+
+function ManualConnectionExample() {
+  const mcp = useMcp({
+    url: 'http://localhost:8080/sse',
+    autoConnect: false, // Prevent auto-connection on mount
+    // preventAutoAuth: false // Allow OAuth popup when beginOauth is called
+  })
+
+  return (
+    <div>
+      <h1>MCP Status: {mcp.state}</h1>
+      
+      {mcp.state === 'discovering' && (
+        <button onClick={() => mcp.beginOauth()}>
+          Connect to MCP Server
+        </button>
+      )}
+      
+      {mcp.state === 'authenticating' && <p>Authenticating...</p>}
+      
+      {mcp.state === 'ready' && (
+        <div>
+          <p>Connected! Tools available: {mcp.tools.length}</p>
+          <button onClick={() => mcp.disconnect()}>Disconnect</button>
+        </div>
+      )}
+      
+      {mcp.state === 'failed' && (
+        <div>
+          <p>Connection failed: {mcp.error}</p>
+          <button onClick={() => mcp.beginOauth()}>Retry Connection</button>
+        </div>
+      )}
+    </div>
+  )
+}
+```
+
 ### Hook Options (UseMcpOptions)
 
 - url (required): The /sse URL of your MCP server.
@@ -209,6 +254,8 @@ export default MyChatComponent
 - debug: Enable verbose logging to the console and the log state array. Defaults to false.
 - autoRetry: If true or a number (milliseconds), automatically tries to reconnect if the initial connection fails. Defaults to false. Uses a 5000ms delay if set to true.
 - autoReconnect: If true or a number (milliseconds), automatically tries to reconnect if an established connection is lost. Defaults to 3000 (3 seconds). Set to false to disable.
+- autoConnect: If true, automatically initiates connection on component mount. If false, connection must be manually triggered using beginOauth(). Defaults to true.
+- preventAutoAuth: If true, prevents automatic OAuth popup on initial connection. User must manually trigger authentication. Defaults to false.
 - popupFeatures: The features string passed to window.open for the OAuth popup. Defaults to "width=600,height=700,resizable=yes,scrollbars=yes,status=yes".
 
 ### Hook Return Value (UseMcpResult)
@@ -229,6 +276,7 @@ export default MyChatComponent
 - retry(): Manually triggers a reconnection attempt if the state is 'failed'.
 - disconnect(): Disconnects the client from the server.
 - authenticate(): Manually attempts to start the authentication flow. Useful for triggering the popup via a user click if it was initially blocked.
+- beginOauth(): Manually initiates the full connection flow (including OAuth if needed). Useful when autoConnect is false or to reconnect after disconnection.
 - clearStorage(): Removes all authentication-related data (tokens, client info, code verifier, state) for the configured server URL from localStorage. Useful for development or allowing users to "log out". Automatically disconnects the client.
 
 ### Setting up the OAuth Callback Route

@@ -36,6 +36,8 @@ export type UseMcpOptions = {
    * @param features The features string for the popup window.
    */
   onPopupWindow?: (url: string, features: string, window: Window | null) => void
+  /** Automatically connect on mount (default: true) */
+  autoConnect?: boolean
 }
 
 export type UseMcpResult = {
@@ -118,6 +120,11 @@ export type UseMcpResult = {
   authenticate: () => void
   /** Clears all stored authentication data (tokens, client info, etc.) for this server URL from localStorage. */
   clearStorage: () => void
+  /**
+   * Manually initiates the full connection flow (including OAuth if needed).
+   * Useful when autoConnect is false or to reconnect after disconnection.
+   */
+  beginOauth: () => void
   /**
    * Register a callback to handle elicitation requests from the server.
    * If not set, elicitations will be declined by default.

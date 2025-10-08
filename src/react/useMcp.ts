@@ -51,6 +51,7 @@ export function useMcp(options: UseMcpOptions): UseMcpResult {
     transportType = 'auto',
     preventAutoAuth = false,
     onPopupWindow,
+    autoConnect = true,
   } = options
 
   const [state, setState] = useState<UseMcpResult['state']>('discovering')
@@ -792,7 +793,7 @@ export function useMcp(options: UseMcpOptions): UseMcpResult {
   useEffect(() => {
     /* ... as before, calls stable connect/disconnect ... */
     isMountedRef.current = true
-    addLog('debug', 'useMcp mounted, initiating connection.')
+    addLog('debug', `useMcp mounted${autoConnect ? ', initiating connection' : ' (autoConnect disabled)'}.`)
     connectAttemptRef.current = 0
     // Initialize provider here if needed
     if (!authProviderRef.current || authProviderRef.current.serverUrl !== url) {
@@ -806,7 +807,9 @@ export function useMcp(options: UseMcpOptions): UseMcpResult {
       })
       addLog('debug', 'BrowserOAuthClientProvider initialized/updated on mount/option change.')
     }
-    connect() // Call stable connect
+    if (autoConnect) {
+      connect() // Call stable connect
+    }
     return () => {
       isMountedRef.current = false
       addLog('debug', 'useMcp unmounting, disconnecting.')
@@ -820,6 +823,7 @@ export function useMcp(options: UseMcpOptions): UseMcpResult {
     clientUri,
     clientConfig.name,
     clientConfig.version,
+    autoConnect,
     connect,
     disconnect, // Stable callbacks
   ])
@@ -863,6 +867,7 @@ export function useMcp(options: UseMcpOptions): UseMcpResult {
     disconnect,
     authenticate,
     clearStorage,
+    beginOauth: connect,
     onEliciation: (cb: (params: ElicitRequest['params']) => Promise<ElicitResult> | ElicitResult) => {
       elicitationHandlerRef.current = cb
       // Ensure handler is bound in case client was created before callback registration
